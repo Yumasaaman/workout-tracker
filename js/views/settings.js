@@ -29,6 +29,7 @@ export function render() {
       <div class="row between"><span class="muted">記録</span><span>${finished().length} 回</span></div>
       <div class="row between"><span class="muted">種目</span><span>${state.exercises.length} 種目</span></div>
       <div class="row between"><span class="muted">体重</span><span>${state.bodyWeights.length} 件</span></div>
+      <div class="row between"><span class="muted">InBody</span><span>${state.inbody.length} 件</span></div>
     </div>
     <div class="center"><button class="link-btn danger" data-act="wipe">すべてのデータを削除</button></div>
     <p class="center small muted">ホーム画面に追加すると、アプリのように使えてオフラインでも動きます（Safari の共有ボタン →「ホーム画面に追加」）。</p>`;

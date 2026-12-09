@@ -1,12 +1,13 @@
 // グラフ：種目別の推移・週ごとの総ボリューム・体重
 import { state, finishedAsc, exById } from '../store.js';
 import { esc, e1rm, fmtNum, fmtInt, fmtDate, parseDate, weekStart, fmtShortDate, todayStr } from '../util.js';
-import { isWork, entryVolume, setText } from '../logic.js';
+import { isWork, entryVolume, setText, INBODY_FIELDS, INBODY_SEGS } from '../logic.js';
 import { lineChart, barChart } from '../chart.js';
 import { rerender } from '../ui.js';
 
 let exId = null;
 let metric = null;
+let ibMetric = 'smm';
 
 const METRICS = {
   weight: [['maxW', '最大重量'], ['e1rm', '推定1RM'], ['vol', 'ボリューム']],
@@ -112,8 +113,57 @@ export function render() {
     <div class="card">${exSection}</div>
     <h2>週ごとの総ボリューム</h2>
     <div class="card">${barChart(weeklyVolume())}<p class="small muted">重量×回数の合計（ウォームアップ除く）</p></div>
+    <h2>体組成（InBody）</h2>
+    ${inbodySection()}
     <h2>体重</h2>
-    <div class="card">${lineChart(bw)}<p class="small muted">ホーム画面から記録できます</p></div>`;
+    <div class="card">${lineChart(bw)}<p class="small muted">ホーム画面から記録できます。InBody の体重も入ります</p></div>`;
+}
+
+// 増えると良い項目は +1、減ると良い項目は -1、どちらでもないものは 0
+const IB_GOOD = { smm: 1, bfm: -1, pbf: -1, weight: 0, bmi: 0, rightArm: 1, leftArm: 1, trunk: 1, rightLeg: 1, leftLeg: 1 };
+const IB_ALL = [
+  ...INBODY_FIELDS.map((f) => ({ ...f, get: (r) => r[f.k] })),
+  ...INBODY_SEGS.map((s) => ({ k: s.k, label: `筋肉量・${s.label}`, unit: 'kg', get: (r) => r.seg?.[s.k] })),
+];
+
+function inbodySection() {
+  const recs = [...state.inbody].sort((a, b) => a.date.localeCompare(b.date));
+  const link = `<a class="btn block sm" href="#/inbody" style="margin-top:10px">${recs.length ? 'InBody の記録を取り込む・編集' : '📷 InBody の結果を取り込む'}</a>`;
+  if (!recs.length) return `<div class="card"><p class="muted small">InBody アプリのスクショから取り込めます</p>${link}</div>`;
+
+  if (!IB_ALL.some((m) => m.k === ibMetric)) ibMetric = 'smm';
+  const m = IB_ALL.find((x) => x.k === ibMetric);
+  const pts = recs.filter((r) => m.get(r) != null)
+    .map((r) => ({ x: parseDate(r.date).getTime(), y: m.get(r), tip: `${fmtDate(r.date)}：${fmtNum(m.get(r), 1)}${m.unit}` }));
+
+  const last = recs[recs.length - 1];
+  const prev = recs.length > 1 ? recs[recs.length - 2] : null;
+  const first = recs.length > 2 ? recs[0] : null;
+  const diff = (f, a, b) => {
+    const x = f.get(a), y = b && f.get(b);
+    if (x == null || y == null) return '<td class="muted">-</td>';
+    const d = Math.round((x - y) * 10) / 10;
+    const good = IB_GOOD[f.k] * Math.sign(d);
+    return `<td class="${good > 0 ? 'up' : good < 0 ? 'down' : ''}">${d > 0 ? '+' : ''}${fmtNum(d, 1)}</td>`;
+  };
+  const rows = IB_ALL.filter((f) => f.get(last) != null).map((f) => `<tr>
+      <td>${esc(f.label.replace('筋肉量・', '　'))}${f.unit ? `<span class="muted small">（${f.unit}）</span>` : ''}</td>
+      <td><b>${fmtNum(f.get(last), 1)}</b></td>${diff(f, last, prev)}${first ? diff(f, last, first) : ''}</tr>`);
+  const segIdx = IB_ALL.filter((f) => f.get(last) != null).findIndex((f) => INBODY_SEGS.some((s) => s.k === f.k));
+  if (segIdx >= 0) rows.splice(segIdx, 0, '<tr><td colspan="4" class="small muted">部位別筋肉量</td></tr>');
+
+  return `<div class="card">
+      <select data-f="ibm">${IB_ALL.map((x) => `<option value="${x.k}" ${x.k === ibMetric ? 'selected' : ''}>${x.label}</option>`).join('')}</select>
+      ${lineChart(pts)}
+    </div>
+    <div class="card">
+      <div class="small muted">最新 ${fmtDate(last.date, true)}${prev ? ` ／ 前回 ${fmtDate(prev.date)}` : ''}</div>
+      <table class="ib-table">
+        <tr><th></th><th>最新</th><th>前回比</th>${first ? `<th>初回比</th>` : ''}</tr>
+        ${rows.join('')}
+      </table>
+      ${link}
+    </div>`;
 }
 
 export const actions = {
@@ -124,6 +174,11 @@ export const actions = {
 };
 
 export function change(el) {
+  if (el.dataset.f === 'ibm') {
+    ibMetric = el.value;
+    rerender();
+    return;
+  }
   if (el.dataset.f === 'ex') {
     exId = el.value;
     metric = null;

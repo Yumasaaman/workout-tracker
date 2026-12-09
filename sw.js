@@ -22,6 +22,7 @@ const FILES = [
   './js/views/exercise.js',
   './js/views/import.js',
   './js/views/settings.js',
+  './js/views/inbody.js',
   './icons/icon.svg',
   './icons/icon-180.png',
   './icons/icon-192.png',

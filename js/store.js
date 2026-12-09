@@ -18,6 +18,7 @@ export function defaultState() {
     routines: [],    // {id, name, note, items:[{id, exerciseId, sets, reps, weight}]}
     workouts: [],    // {id, kind:'self'|'personal', date, routineId, routineName, note, startedAt, finishedAt, entries:[{exerciseId, target, reps, sets:[...]}]}
     bodyWeights: [], // {date, kg}
+    inbody: [],      // {date, weight, smm, bfm, pbf, bmi, seg:{rightArm, leftArm, trunk, rightLeg, leftLeg}}
     activeWorkoutId: null,
     settings: { defaultRest: 90 },
     lastBackupAt: null,
@@ -222,6 +223,24 @@ export function startWorkout(routineId) {
   state.activeWorkoutId = w.id;
   save();
   return w;
+}
+
+/** InBody の記録を保存（同じ測定日は上書き）。体重は体重記録にも反映する */
+export function upsertInBody(records) {
+  for (const r of records) {
+    state.inbody = state.inbody.filter((x) => x.date !== r.date);
+    state.inbody.push(r);
+    syncInBodyWeight(r);
+  }
+  state.inbody.sort((a, b) => a.date.localeCompare(b.date));
+  save();
+}
+
+/** InBody の体重を、その日の体重記録としても入れる（手入力済みの日は上書きしない） */
+export function syncInBodyWeight(r) {
+  if (r.weight && !state.bodyWeights.some((b) => b.date === r.date)) {
+    state.bodyWeights.push({ date: r.date, kg: r.weight });
+  }
 }
 
 /** パーソナルの記録を作る。終わったあとに入力する前提なので、最初から「終了済み」 */

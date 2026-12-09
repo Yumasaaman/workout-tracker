@@ -223,3 +223,15 @@ pre.prompt { white-space: pre-wrap; font-size: 12px; background: var(--surface2)
 .seg { display: flex; background: var(--surface2); border-radius: 10px; padding: 3px; gap: 3px; margin: 8px 0; }
 .seg button { flex: 1; min-height: 36px; border: 0; background: transparent; font-size: 13px; padding: 4px; color: var(--muted); }
 .seg button.on { background: var(--surface); color: var(--text); font-weight: 700; }
+
+/* ===== InBody ===== */
+.ib-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.ib-form label span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.ib-form input { text-align: center; font-weight: 600; }
+button.block-btn { display: block; width: 100%; text-align: left; font: inherit; color: inherit; min-height: 0; }
+.ib-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ib-table th { font-size: 12px; color: var(--muted); font-weight: 500; text-align: right; padding: 4px 0; }
+.ib-table th:first-child, .ib-table td:first-child { text-align: left; }
+.ib-table td { text-align: right; padding: 6px 0; border-top: 1px solid var(--border); }
+.ib-table .up { color: var(--accent); }
+.ib-table .down { color: var(--danger); }

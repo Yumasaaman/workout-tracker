@@ -227,3 +227,74 @@ export function parseMenu(text) {
     };
   });
 }
+
+// ===== InBody 取り込み =====
+
+/** InBody の項目（グラフ・編集画面で共通） */
+export const INBODY_FIELDS = [
+  { k: 'weight', label: '体重', unit: 'kg' },
+  { k: 'smm', label: '骨格筋量', unit: 'kg' },
+  { k: 'bfm', label: '体脂肪量', unit: 'kg' },
+  { k: 'pbf', label: '体脂肪率', unit: '%' },
+  { k: 'bmi', label: 'BMI', unit: '' },
+];
+export const INBODY_SEGS = [
+  { k: 'rightArm', label: '右腕' },
+  { k: 'leftArm', label: '左腕' },
+  { k: 'trunk', label: '体幹' },
+  { k: 'rightLeg', label: '右脚' },
+  { k: 'leftLeg', label: '左脚' },
+];
+
+export const INBODY_PROMPT = `InBody の結果のスクリーンショットから数値を読み取り、次の JSON 形式「だけ」で出力してください（前後の説明文は不要です）。
+
+{
+  "inbody": [
+    {
+      "date": "2026-12-01",
+      "weight": 70.2,
+      "smm": 32.1,
+      "bfm": 12.3,
+      "pbf": 17.5,
+      "bmi": 22.4,
+      "seg": { "rightArm": 3.2, "leftArm": 3.1, "trunk": 25.0, "rightLeg": 9.1, "leftLeg": 9.0 }
+    }
+  ]
+}
+
+ルール:
+- date は測定日（YYYY-MM-DD）
+- weight = 体重(kg)、smm = 骨格筋量(kg)、bfm = 体脂肪量(kg)、pbf = 体脂肪率(%)、bmi = BMI
+- seg は「部位別筋肉量」(kg)：rightArm = 右腕、leftArm = 左腕、trunk = 体幹、rightLeg = 右脚、leftLeg = 左脚
+- 読み取れない項目は省略
+- 複数回分の結果が写っていれば、すべて配列に入れる`;
+
+const numOrNull = (v) => {
+  if (v == null || v === '') return null;
+  const n = parseFloat(String(v).normalize('NFKC').replace(',', '.').replace(/[^\d.\-]/g, ''));
+  return Number.isFinite(n) ? n : null;
+};
+
+/** AI の出力から InBody の記録を読み取る。失敗時は Error を投げる */
+export function parseInBody(text) {
+  const src = String(text || '').normalize('NFKC').replace(/[“”]/g, '"');
+  const start = src.search(/[[{]/);
+  const end = Math.max(src.lastIndexOf('}'), src.lastIndexOf(']'));
+  if (start < 0 || end < start) throw new Error('JSON が見つかりませんでした。AI の返答をそのまま貼り付けてください。');
+  let data;
+  try {
+    data = JSON.parse(src.slice(start, end + 1).replace(/,\s*([}\]])/g, '$1'));
+  } catch (e) {
+    throw new Error('JSON の形式が正しくありません（' + e.message + '）');
+  }
+  const list = Array.isArray(data) ? data : data.inbody || data.records || (data.date ? [data] : null);
+  if (!Array.isArray(list) || !list.length) throw new Error('"inbody" が見つかりませんでした。');
+  return list.map((r, i) => {
+    const date = String(r.date || '').replace(/[/.]/g, '-').replace(/-(\d)(?!\d)/g, '-0$1');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${i + 1}件目の date（測定日）が読めません: ${r.date ?? '(なし)'}`);
+    const rec = { date, seg: {} };
+    for (const f of INBODY_FIELDS) rec[f.k] = numOrNull(r[f.k]);
+    for (const s of INBODY_SEGS) rec.seg[s.k] = numOrNull(r.seg?.[s.k]);
+    return rec;
+  });
+}
