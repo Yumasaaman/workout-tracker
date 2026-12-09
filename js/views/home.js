@@ -1,9 +1,10 @@
-// ホーム：次の Day の提案、トレーニング開始、体重記録
-import { state, save, activeWorkout, nextRoutine, finished, startWorkout, exById } from '../store.js';
+// ホーム：自主トレ／パーソナルの選択、トレーニング開始、体重記録
+import { state, save, activeWorkout, nextRoutine, finished, startWorkout, createPersonal, exById } from '../store.js';
 import { esc, num, fmtDate, fmtNum, todayStr } from '../util.js';
 import { go, toast, rerender } from '../ui.js';
 
 let selected = null;
+let mode = 'self'; // 'self'（自主トレ） | 'personal'（パーソナル）
 
 export function render() {
   const aw = activeWorkout();
@@ -12,6 +13,7 @@ export function render() {
   if (!rs.some((r) => r.id === selected)) selected = next?.id ?? null;
   const sel = rs.find((r) => r.id === selected);
   const hasMenu = rs.some((r) => r.items.length);
+  const today = todayStr();
 
   let top;
   if (aw) {
@@ -20,16 +22,26 @@ export function render() {
       <div class="row between"><div class="num-big">${esc(aw.routineName)}</div><span class="btn primary">続ける ›</span></div>
     </a>`;
   } else {
-    const items = sel ? sel.items.map((it) => exById(it.exerciseId)?.name).filter(Boolean) : [];
-    top = `<div class="card accent">
-      <div class="small muted">${sel && sel.id === next?.id ? '今日のおすすめ' : '選択中'}</div>
-      <div class="num-big">${sel ? esc(sel.name) : 'フリー'}</div>
-      <p class="small muted">${items.length ? esc(items.join(' / ')) : 'メニューが登録されていません'}</p>
-      ${rs.length > 1 ? `<div class="chips" style="margin:10px 0">${rs.map((r) =>
-        `<button class="chip ${r.id === selected ? 'on' : ''}" data-act="pick" data-id="${r.id}">${esc(r.name)}</button>`).join('')}</div>` : ''}
-      <button class="btn primary big" data-act="start">トレーニング開始</button>
-      <div class="center"><button class="link-btn" data-act="startFree">メニューなしで始める</button></div>
-    </div>`;
+    const seg = `<div class="seg">${[['self', '自主トレ'], ['personal', 'パーソナル']].map(([k, l]) =>
+      `<button class="${mode === k ? 'on' : ''}" data-act="mode" data-m="${k}">${l}</button>`).join('')}</div>`;
+    let body;
+    if (mode === 'self') {
+      const items = sel ? sel.items.map((it) => exById(it.exerciseId)?.name).filter(Boolean) : [];
+      body = `
+        ${rs.length > 1 ? `<div class="chips" style="margin:10px 0">${rs.map((r) =>
+          `<button class="chip ${r.id === selected ? 'on' : ''}" data-act="pick" data-id="${r.id}">${esc(r.name)}${r.id === next?.id ? ' ・おすすめ' : ''}</button>`).join('')}</div>` : ''}
+        <div class="num-big">${sel ? esc(sel.name) : 'フリー'}</div>
+        ${sel?.note ? `<p class="small">${esc(sel.note)}</p>` : ''}
+        <p class="small muted">${items.length ? esc(items.join(' / ')) : 'メニューが登録されていません'}</p>
+        <button class="btn primary big" data-act="start">トレーニング開始</button>
+        <div class="center"><button class="link-btn" data-act="startFree">メニューなしで始める</button></div>`;
+    } else {
+      body = `
+        <p class="small muted">パーソナルでやった種目を、終わったあとに入力します。</p>
+        <label class="field"><span>日付</span><input type="date" id="pdate" value="${today}" max="${today}"></label>
+        <button class="btn primary big" data-act="personal">パーソナルの記録を入力</button>`;
+    }
+    top = `<div class="card accent"><div class="small muted">今日のトレーニング</div>${seg}${body}</div>`;
   }
 
   const setupHint = hasMenu ? '' : `<a class="card link" href="#/import">
@@ -42,7 +54,6 @@ export function render() {
     <h3>⚠️ バックアップをおすすめします</h3>
     <p class="small muted">データはこの iPhone の中にだけ保存されています。2週間以上バックアップしていません ›</p></a>` : '';
 
-  const today = todayStr();
   const bwToday = state.bodyWeights.find((b) => b.date === today);
   const bwLast = [...state.bodyWeights].sort((a, b) => b.date.localeCompare(a.date))[0];
 
@@ -65,9 +76,19 @@ export function render() {
 }
 
 export const actions = {
+  mode(el) {
+    mode = el.dataset.m;
+    rerender();
+  },
   pick(el) {
     selected = el.dataset.id;
     rerender();
+  },
+  personal() {
+    const date = document.getElementById('pdate').value || todayStr();
+    const w = createPersonal(date);
+    mode = 'self';
+    go(`#/workout/${w.id}`);
   },
   start() {
     const w = startWorkout(selected);

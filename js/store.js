@@ -1,6 +1,7 @@
 // データの保存（IndexedDB）と参照ヘルパー
 import { uid, normName, todayStr } from './util.js';
 import { accumulateBests, emptyBests, buildEntry } from './logic.js';
+import { PLAN_AB, PLAN_MIGRATION_ID } from './plan.js';
 
 const DB_NAME = 'workout-tracker';
 const OS = 'kv';
@@ -14,20 +15,48 @@ export function defaultState() {
   return {
     version: 1,
     exercises: [],   // {id, name, part, type, rest, settings:[{k,v}], note}
-    routines: ['Day1', 'Day2', 'Day3'].map((name) => ({ id: uid(), name, items: [] })),
-                     // items: {id, exerciseId, sets, reps, weight}
-    workouts: [],    // {id, date, routineId, routineName, note, startedAt, finishedAt, entries:[{exerciseId, target, sets:[...]}]}
+    routines: [],    // {id, name, note, items:[{id, exerciseId, sets, reps, weight}]}
+    workouts: [],    // {id, kind:'self'|'personal', date, routineId, routineName, note, startedAt, finishedAt, entries:[{exerciseId, target, reps, sets:[...]}]}
     bodyWeights: [], // {date, kg}
     activeWorkoutId: null,
     settings: { defaultRest: 90 },
     lastBackupAt: null,
+    migrations: [],
   };
+}
+
+/**
+ * 自主トレのメニューを「自主A・自主B」に入れ替える（1回だけ実行）。
+ * 過去の記録（workouts）には触れない。同じ名前の種目は既存のものを使い、履歴をつなげる。
+ */
+function migratePlanAB(s) {
+  if (s.migrations.includes(PLAN_MIGRATION_ID)) return false;
+  const find = (name) => s.exercises.find((e) => normName(e.name) === normName(name));
+  s.routines = PLAN_AB.map((d) => ({
+    id: uid(),
+    name: d.name,
+    note: d.note,
+    items: d.items.map(([name, part, sets, reps, rest]) => {
+      let ex = find(name);
+      if (!ex) {
+        ex = { id: uid(), name, part, type: 'weight', rest, settings: [], note: '' };
+        s.exercises.push(ex);
+      } else {
+        if (ex.rest == null) ex.rest = rest;
+        if (!ex.part) ex.part = part;
+      }
+      return { id: uid(), exerciseId: ex.id, sets, reps, weight: null };
+    }),
+  }));
+  s.migrations.push(PLAN_MIGRATION_ID);
+  return true;
 }
 
 function normalize(s) {
   const d = defaultState();
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   s.settings = { ...d.settings, ...s.settings };
+  if (!Array.isArray(s.migrations)) s.migrations = [];
   if (s.activeWorkoutId && !s.workouts.some((w) => w.id === s.activeWorkoutId && !w.finishedAt)) s.activeWorkoutId = null;
   return s;
 }
@@ -55,6 +84,7 @@ export async function load() {
     db = null;
     state = normalize(JSON.parse(localStorage.getItem(KEY) || 'null') || defaultState());
   }
+  if (migratePlanAB(state)) flush();
   // ブラウザにデータを勝手に消さないよう依頼（対応環境のみ）
   navigator.storage?.persist?.().catch(() => {});
 }
@@ -80,6 +110,7 @@ export function flush() {
 
 export function replaceState(s) {
   state = normalize(s);
+  migratePlanAB(state);
   flush();
 }
 
@@ -157,7 +188,7 @@ export function makeEntry(ex, item = null) {
   return buildEntry(ex, item, lastEntry(ex.id)?.en.sets);
 }
 
-/** 前回やった Day の次の Day */
+/** 前回やった自主トレの次のメニュー（パーソナルは数えない） */
 export function nextRoutine() {
   const rs = state.routines;
   if (!rs.length) return null;
@@ -172,6 +203,7 @@ export function startWorkout(routineId) {
   const r = routineById(routineId);
   const w = {
     id: uid(),
+    kind: 'self',
     date: todayStr(),
     routineId: r?.id || null,
     routineName: r?.name || 'フリー',
@@ -190,6 +222,32 @@ export function startWorkout(routineId) {
   state.activeWorkoutId = w.id;
   save();
   return w;
+}
+
+/** パーソナルの記録を作る。終わったあとに入力する前提なので、最初から「終了済み」 */
+export function createPersonal(date) {
+  const now = Date.now();
+  const w = {
+    id: uid(),
+    kind: 'personal',
+    date: date || todayStr(),
+    routineId: null,
+    routineName: 'パーソナル',
+    note: '',
+    startedAt: now,
+    finishedAt: now,
+    entries: [],
+  };
+  state.workouts.push(w);
+  save();
+  return w;
+}
+
+/** 種目が1つもない終了済みの記録（作っただけのパーソナルなど）を消す */
+export function pruneEmpty(keepId = null) {
+  const before = state.workouts.length;
+  state.workouts = state.workouts.filter((w) => !w.finishedAt || w.entries.length || w.id === keepId);
+  if (state.workouts.length !== before) save();
 }
 
 export function exerciseUsage(exId) {

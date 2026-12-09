@@ -1,7 +1,7 @@
 // トレーニング記録画面（進行中・過去の記録の両方）
 import { state, save, exById, workoutById, makeEntry, lastEntry, bestsFor, restFor } from '../store.js';
 import { esc, num, fmtDate, fmtNum, fmtInt, fmtDuration } from '../util.js';
-import { FIELDS, setText, prMarks, entryVolume, isWork } from '../logic.js';
+import { FIELDS, setText, prMarks, entryVolume, isWork, readyToIncrease } from '../logic.js';
 import { rerender, go, toast, keepAwake } from '../ui.js';
 import { actionSheet, pickExercise } from '../sheet.js';
 import * as timer from '../timer.js';
@@ -26,7 +26,9 @@ export function render({ id }) {
 
   const summary = active ? '' : summaryHtml(w);
   const entries = w.entries.map((en, ei) => entryHtml(w, en, ei, active)).join('');
-  const empty = w.entries.length ? '' : '<p class="muted center pad">種目がありません。下のボタンから追加してください。</p>';
+  const empty = w.entries.length ? '' : w.kind === 'personal'
+    ? '<p class="muted center pad">パーソナルでやった種目を「＋ 種目を追加」から入力してください。<br>前回の重量・回数が入るので、違うところだけ直せばOKです。</p>'
+    : '<p class="muted center pad">種目がありません。下のボタンから追加してください。</p>';
 
   return `${head}${summary}${entries}${empty}
     <button class="btn block" data-act="addEx">＋ 種目を追加</button>
@@ -48,7 +50,9 @@ function summaryHtml(w) {
     prs += prMarks(ex.type, en.sets, bestsFor(ex.id, w)).filter(Boolean).length;
   }
   return `<div class="card summary">
-    <div><div class="k">時間</div><div class="v">${fmtDuration(w.finishedAt - w.startedAt)}</div></div>
+    ${w.kind === 'personal'
+      ? `<div><div class="k">種目数</div><div class="v">${w.entries.length}</div></div>`
+      : `<div><div class="k">時間</div><div class="v">${fmtDuration(w.finishedAt - w.startedAt)}</div></div>`}
     <div><div class="k">総ボリューム</div><div class="v">${fmtInt(vol)}<span class="small muted"> kg</span></div></div>
     <div><div class="k">セット数</div><div class="v">${sets}</div></div>
     <div><div class="k">自己ベスト</div><div class="v">${prs ? `🏆 ${prs}` : '-'}</div></div>
@@ -69,6 +73,10 @@ function entryHtml(w, en, ei, active) {
 
   const prev = last
     ? `<div class="prev">前回 ${fmtDate(last.w.date)}：${last.en.sets.filter(isWork).map((s) => setText(ex.type, s)).join(', ') || '-'}</div>`
+    : '';
+  const upper = last && active ? readyToIncrease(ex.type, en.reps, last.en.sets) : null;
+  const upHint = upper
+    ? `<div class="prev" style="color:var(--accent)">⬆ 前回は全セットで上限の${upper}回に到達。今回は少し重くしてみましょう</div>`
     : '';
 
   let n = 0;
@@ -93,7 +101,7 @@ function entryHtml(w, en, ei, active) {
     ${en.target ? `<div class="small muted">目標 ${esc(en.target)}</div>` : ''}
     ${settings}
     ${ex.note ? `<div class="ex-note">📝 ${esc(ex.note)}</div>` : ''}
-    ${prev}
+    ${prev}${upHint}
     <div class="sets ${fields.length === 1 ? 'one' : ''}">
       <div class="set-head"><span>セット</span>${fields.map((f) => `<span>${f.label}</span>`).join('')}<span></span></div>
       ${rows}
@@ -141,9 +149,12 @@ export const actions = {
   },
 
   addSet(el) {
-    const en = cur().entries[+el.dataset.ei];
+    const w = cur();
+    const en = w.entries[+el.dataset.ei];
     const last = en.sets[en.sets.length - 1];
-    en.sets.push(last ? { ...last, wu: false, done: false } : { w: null, r: null, s: null, m: null, km: null, wu: false, done: false });
+    // 終わったあとに入力している記録（パーソナル・過去の記録）は最初から完了扱い
+    const done = !!w.finishedAt;
+    en.sets.push(last ? { ...last, wu: false, done } : { w: null, r: null, s: null, m: null, km: null, wu: false, done });
     save();
     rerender();
   },
@@ -182,7 +193,10 @@ export const actions = {
 
   addEx() {
     pickExercise((ex) => {
-      cur().entries.push(makeEntry(ex));
+      const w = cur();
+      const en = makeEntry(ex);
+      if (w.finishedAt) for (const s of en.sets) s.done = true;
+      w.entries.push(en);
       save();
       rerender();
       requestAnimationFrame(() => window.scrollTo(0, document.body.scrollHeight));

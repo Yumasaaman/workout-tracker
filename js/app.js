@@ -1,5 +1,5 @@
 // エントリポイント：ルーティングとイベントの振り分け
-import { state, load } from './store.js';
+import { state, load, pruneEmpty } from './store.js';
 import { setRenderer, keepAwake } from './ui.js';
 import { fmtSec } from './util.js';
 import * as timer from './timer.js';
@@ -26,6 +26,8 @@ function parseHash() {
 function render() {
   const { name, id } = parseHash();
   view = routes[name];
+  // 種目を入れずに離れたパーソナル記録などは消す
+  pruneEmpty(name === 'workout' ? id : null);
   const main = document.getElementById('main');
   main.innerHTML = view.render({ id });
   const tab = navOf[name] || name;

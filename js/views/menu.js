@@ -41,10 +41,10 @@ export function render() {
 
   return `<h1>メニュー</h1>
     <a class="btn primary block" href="#/import">🤖 AI が作ったメニューを取り込む</a>
-    <h2>Day ごとのメニュー</h2>
+    <h2>自主トレのメニュー</h2>
     <p class="small muted">トレーニング開始時に、前回の重量・回数が自動で入ります。ここで入れる重量は初回用の目安です。</p>
     ${days}
-    <button class="btn block" data-act="addDay">＋ Day を追加</button>
+    <button class="btn block" data-act="addDay">＋ メニューを追加</button>
     <h2>種目一覧 <span class="small muted">${exs.length}</span></h2>
     <div class="card">${exList || '<p class="muted small">まだありません</p>'}
       <button class="btn block sm" style="margin-top:10px" data-act="newEx">＋ 新しい種目</button></div>`;
@@ -52,7 +52,7 @@ export function render() {
 
 export const actions = {
   addDay() {
-    state.routines.push({ id: uid(), name: `Day${state.routines.length + 1}`, items: [] });
+    state.routines.push({ id: uid(), name: `自主${'ABCDEFGHIJ'[state.routines.length] || state.routines.length + 1}`, items: [] });
     save();
     rerender();
   },
@@ -69,7 +69,7 @@ export const actions = {
     actionSheet(r.name, [
       { label: '上へ移動', fn: () => move(-1) },
       { label: '下へ移動', fn: () => move(1) },
-      { label: 'この Day を削除', danger: true, fn: () => {
+      { label: 'このメニューを削除', danger: true, fn: () => {
         if (!confirm(`「${r.name}」を削除しますか？（過去の記録は残ります）`)) return;
         state.routines.splice(ri, 1);
         save();
@@ -125,7 +125,7 @@ export function input(el) {
 
 export function change(el) {
   if (el.dataset.f === 'rname' && !el.value.trim()) {
-    state.routines[+el.dataset.ri].name = `Day${+el.dataset.ri + 1}`;
+    state.routines[+el.dataset.ri].name = `自主${+el.dataset.ri + 1}`;
     save();
     rerender();
   }

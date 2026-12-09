@@ -8,6 +8,7 @@ const FILES = [
   './js/app.js',
   './js/util.js',
   './js/logic.js',
+  './js/plan.js',
   './js/store.js',
   './js/ui.js',
   './js/timer.js',

@@ -134,7 +134,20 @@ export function buildEntry(ex, item, lastSets) {
     const n = item?.sets || (ex.type === 'cardio' ? 1 : 3);
     sets = Array.from({ length: n }, () => ({ ...tmpl }));
   }
-  return { exerciseId: ex.id, target: targetText(ex.type, item), sets };
+  return { exerciseId: ex.id, target: targetText(ex.type, item), reps: item?.reps || '', sets };
+}
+
+/**
+ * 重量アップの目安：前回、全セットで目標回数の上限（"8-12" なら 12）に届いていれば上限値を返す。
+ * それ以外は null。
+ */
+export function readyToIncrease(type, reps, lastSets) {
+  if (type !== 'weight' || !reps || !lastSets) return null;
+  const nums = String(reps).normalize('NFKC').match(/\d+/g);
+  if (!nums) return null;
+  const upper = Math.max(...nums.map(Number));
+  const work = lastSets.filter(isWork);
+  return work.length && work.every((s) => (s.r || 0) >= upper) ? upper : null;
 }
 
 // ===== AI メニュー取り込み =====
@@ -145,7 +158,7 @@ export const IMPORT_PROMPT = `これまでに提案してもらったトレー�
 {
   "days": [
     {
-      "name": "Day1",
+      "name": "自主A",
       "exercises": [
         { "name": "ベンチプレス", "part": "胸", "type": "weight", "sets": 3, "reps": "8-10", "weight": 60, "rest": 120, "note": "肩甲骨を寄せる" }
       ]
