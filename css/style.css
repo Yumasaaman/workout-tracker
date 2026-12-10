@@ -235,3 +235,24 @@ button.block-btn { display: block; width: 100%; text-align: left; font: inherit;
 .ib-table td { text-align: right; padding: 6px 0; border-top: 1px solid var(--border); }
 .ib-table .up { color: var(--accent); }
 .ib-table .down { color: var(--danger); }
+
+/* ===== 振り返り ===== */
+.rv-nav { margin: 4px 0 10px; }
+.rv-nav .btn[disabled] { opacity: .3; }
+.rv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.rv-stats .num-big { font-size: 24px; }
+.rv-stats.ongoing .up, .rv-stats.ongoing .down { color: var(--muted); }
+.rv-part { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.rv-part:first-child { padding-top: 0; }
+.rv-part:last-of-type { border-bottom: 0; }
+.rv-bar { height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; margin: 6px 0 4px; }
+.rv-bar > div { height: 100%; background: var(--accent); }
+.rv-bar > div.low { background: #f59e0b; }
+.rv-ex { display: flex; align-items: baseline; gap: 8px; padding: 3px 0; font-size: 14px; }
+.rv-ex .small.muted { display: block; }
+.rv-list { list-style: none; margin: 0; padding: 0; }
+.rv-list li { display: flex; gap: 8px; padding: 6px 0; line-height: 1.5; }
+.rv-list li + li { border-top: 1px solid var(--border); }
+.up { color: var(--accent); }
+.down { color: var(--danger); }
+.tag.gold { color: var(--gold); border-color: var(--gold); }

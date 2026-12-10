@@ -109,6 +109,8 @@ export function render() {
     .map((b) => ({ x: parseDate(b.date).getTime(), y: b.kg, tip: `${fmtDate(b.date)}：${fmtNum(b.kg)}kg` }));
 
   return `<h1>グラフ</h1>
+    <a class="card link" href="#/review"><div class="row between"><b>📝 週・月の振り返り</b><span class="small muted">総評を見る ›</span></div>
+      <div class="small muted">部位別の量・良かった点・改善点</div></a>
     <h2>種目別の推移</h2>
     <div class="card">${exSection}</div>
     <h2>週ごとの総ボリューム</h2>

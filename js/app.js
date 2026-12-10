@@ -12,10 +12,11 @@ import * as exercise from './views/exercise.js';
 import * as importer from './views/import.js';
 import * as settings from './views/settings.js';
 import * as inbody from './views/inbody.js';
+import * as review from './views/review.js';
 
-const routes = { home, workout, history, stats, menu, exercise, import: importer, settings, inbody };
+const routes = { home, workout, history, stats, menu, exercise, import: importer, settings, inbody, review };
 // 下のタブのどれを点灯させるか
-const navOf = { workout: 'home', exercise: 'menu', import: 'menu', inbody: 'stats' };
+const navOf = { workout: 'home', exercise: 'menu', import: 'menu', inbody: 'stats', review: 'stats' };
 
 let view = home;
 

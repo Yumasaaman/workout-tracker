@@ -11,6 +11,8 @@ export function render() {
     <div class="card">
       <label class="field"><span>標準の休憩時間（秒）・種目ごとの設定が優先されます</span>
         <input inputmode="numeric" data-f="rest" value="${state.settings.defaultRest}"></label>
+      <label class="field"><span>週の目標回数（振り返りで使います）</span>
+        <input inputmode="numeric" data-f="goal" value="${state.settings.weeklyGoal || 3}"></label>
       <button class="btn block" data-act="testSound">🔔 終了音を試す</button>
       <p class="small muted">iPhone の消音モード（横のスイッチ）がオンだと音が鳴らないことがあります。トレーニング中は画面が消えないようにしています。</p>
     </div>
@@ -81,6 +83,11 @@ export async function change(el) {
   if (el.dataset.f === 'rest') {
     const v = num(el.value);
     if (v && v > 0) state.settings.defaultRest = Math.round(v);
+    save();
+    rerender();
+  } else if (el.dataset.f === 'goal') {
+    const v = num(el.value);
+    if (v && v >= 1 && v <= 14) state.settings.weeklyGoal = Math.round(v);
     save();
     rerender();
   } else if (el.dataset.f === 'restore') {

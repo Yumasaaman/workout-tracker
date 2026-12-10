@@ -20,7 +20,7 @@ export function defaultState() {
     bodyWeights: [], // {date, kg}
     inbody: [],      // {date, weight, smm, bfm, pbf, bmi, seg:{rightArm, leftArm, trunk, rightLeg, leftLeg}}
     activeWorkoutId: null,
-    settings: { defaultRest: 90 },
+    settings: { defaultRest: 90, weeklyGoal: 3 },
     lastBackupAt: null,
     migrations: [],
   };

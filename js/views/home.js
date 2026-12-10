@@ -1,6 +1,6 @@
 // ホーム：自主トレ／パーソナルの選択、トレーニング開始、体重記録
 import { state, save, activeWorkout, nextRoutine, finished, startWorkout, createPersonal, exById } from '../store.js';
-import { esc, num, fmtDate, fmtNum, todayStr } from '../util.js';
+import { esc, num, fmtDate, fmtNum, todayStr, weekStart } from '../util.js';
 import { go, toast, rerender } from '../ui.js';
 
 let selected = null;
@@ -61,8 +61,15 @@ export function render() {
     <span class="grow"><b>${esc(w.routineName)}</b> <span class="small muted">${w.entries.length}種目</span></span>
     <span class="small muted">${fmtDate(w.date)}</span></a>`).join('');
 
+  const ws = weekStart(today);
+  const thisWeek = finished().filter((w) => weekStart(w.date) === ws && w.entries.length).length;
+  const wGoal = state.settings.weeklyGoal || 3;
+  const reviewLink = doneCount ? `<a class="card link" href="#/review">
+    <div class="row between"><b>📝 今週の振り返り</b><span class="small muted">${thisWeek} / ${wGoal}回 ›</span></div>
+    <div class="rv-bar"><div style="width:${Math.min(100, (thisWeek / wGoal) * 100)}%"></div></div></a>` : '';
+
   return `<h1>筋トレ記録</h1>
-    ${top}${setupHint}${backupHint}
+    ${top}${setupHint}${backupHint}${reviewLink}
     <h2>体重</h2>
     <div class="card">
       <div class="row">
