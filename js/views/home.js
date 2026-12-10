@@ -46,7 +46,7 @@ export function render() {
 
   const setupHint = hasMenu ? '' : `<a class="card link" href="#/import">
     <h3>まずはメニューを登録しましょう</h3>
-    <p class="small muted">AI に考えてもらったメニューを貼り付けて取り込めます ›</p></a>`;
+    <p class="small muted">メニューのスクショや文章から取り込めます ›</p></a>`;
 
   const doneCount = finished().length;
   const backupDue = doneCount >= 3 && (!state.lastBackupAt || Date.now() - state.lastBackupAt > 14 * 86400000);

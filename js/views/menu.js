@@ -40,7 +40,7 @@ export function render() {
       <span class="tag">${esc(e.part || TYPES[e.type].split('（')[0])}</span></a>`).join('');
 
   return `<h1>メニュー</h1>
-    <a class="btn primary block" href="#/import">🤖 AI が作ったメニューを取り込む</a>
+    <a class="btn primary block" href="#/import">📷 スクショからメニューを取り込む</a>
     <h2>自主トレのメニュー</h2>
     <p class="small muted">トレーニング開始時に、前回の重量・回数が自動で入ります。ここで入れる重量は初回用の目安です。</p>
     ${days}
