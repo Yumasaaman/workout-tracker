@@ -271,3 +271,49 @@ body.no-nav { padding-bottom: calc(var(--safe-b) + 16px); }
 .tr-table tr.tr-day td { background: var(--surface2); padding: 5px 6px; text-align: left; border-top: 10px solid var(--bg); }
 .tr-table tr.tr-day:first-of-type td, .tr-table tr:nth-child(2).tr-day td { border-top: 0; }
 .tr-table td.tr-note { text-align: left; white-space: normal; color: var(--muted); font-size: 12px; }
+
+/* ===== 体組成ダッシュボード ===== */
+:root { --c-smm: #338ced; --c-bfm: #e76624; --c-oth: #3a404b; --good: #0aac23; --bad: #eb6263; }
+.ib-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 0; }
+.ib-tile { background: var(--surface2); border-radius: 12px; padding: 10px 12px 6px; color: var(--text); }
+.ib-val { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ib-val span { font-size: 13px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+.ib-diff { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.ib-diff i { font-style: normal; font-size: 10px; }
+.ib-diff.good i { color: var(--good); }
+.ib-diff.bad i { color: var(--bad); }
+.ib-diff.flat i, .ib-diff.flat { color: var(--muted); }
+.spark { display: block; width: 100%; height: 28px; margin-top: 4px; overflow: visible; }
+.spark path { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spark circle { fill: var(--text); stroke: var(--surface2); stroke-width: 2; }
+.ib-fig { width: 100%; height: auto; display: block; max-height: 270px; }
+.ib-fig .fig-head { fill: #2a2f39; }
+.ib-fig .part { stroke: var(--surface); stroke-width: 2; cursor: pointer; }
+.ib-fig .part.good { fill: var(--good); }
+.ib-fig .part.bad { fill: var(--bad); }
+.ib-fig .part.flat { fill: #4b5260; }
+.ib-fig .part.none { fill: #23272f; }
+.ib-fig text { fill: var(--text); font-size: 13px; }
+.ib-fig .fig-name { fill: var(--muted); font-size: 12px; }
+.ib-fig .fig-val { font-size: 15px; font-weight: 700; }
+.ib-fig .fig-diff { font-size: 12px; font-weight: 600; }
+.ib-fig .fig-diff.good { fill: var(--good); }
+.ib-fig .fig-diff.bad { fill: var(--bad); }
+.ib-fig .fig-diff.flat { fill: var(--muted); }
+.ib-fig text.in { fill: #0b0d10; pointer-events: none; }
+.ib-fig .fig-name.in { font-weight: 600; }
+.ib-fig text.in.good, .ib-fig text.in.bad { fill: #0b0d10; }
+.ib-fig text.in.flat, .ib-fig text.in.none { fill: var(--text); }
+.ib-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; color: var(--text); margin-top: 6px; }
+.ib-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.sw.good { background: var(--good); } .sw.bad { background: var(--bad); } .sw.flat { background: #4b5260; }
+.sw.c-smm { background: var(--c-smm); } .sw.c-bfm { background: var(--c-bfm); } .sw.c-oth { background: var(--c-oth); }
+.ib-comp-row { margin-top: 10px; }
+.ib-comp { display: flex; gap: 2px; height: 26px; margin-top: 4px; }
+.ib-comp > div { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ib-comp > div:first-child { border-radius: 4px 0 0 4px; }
+.ib-comp > div:last-child { border-radius: 0 4px 4px 0; }
+.ib-comp .c-smm { background: var(--c-smm); color: #fff; }
+.ib-comp .c-bfm { background: var(--c-bfm); color: #fff; }
+.ib-comp .c-oth { background: var(--c-oth); color: var(--text); }
