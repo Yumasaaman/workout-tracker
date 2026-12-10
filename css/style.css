@@ -26,6 +26,9 @@ body {
   padding-bottom: calc(var(--nav-h) + var(--safe-b) + 16px);
   -webkit-text-size-adjust: 100%;
   overscroll-behavior-y: none;
+  /* 中身が短い画面でも常に画面より少し高くする。iPhone のホーム画面アプリでは
+     スクロールしない画面だけ下のタブの位置がずれるため、全画面で同じ状態にそろえる */
+  min-height: calc(100vh + 1px);
 }
 body.has-timer { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 92px); }
 

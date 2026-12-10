@@ -1,5 +1,5 @@
 // オフライン対応：キャッシュを先に返し、裏で最新版を取得して次回起動に反映する
-const CACHE = 'workout-tracker-v4';
+const CACHE = 'workout-tracker-v5';
 const FILES = [
   './',
   './index.html',
