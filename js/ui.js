@@ -16,7 +16,7 @@ export function toast(msg, kind = '') {
   el.textContent = msg;
   el.className = 'show ' + kind;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = ''; }, 2400);
+  toastTimer = setTimeout(() => { el.className = ''; }, Math.max(2400, msg.length * 90));
 }
 
 // ===== 画面を点けたままにする（Screen Wake Lock） =====

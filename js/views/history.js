@@ -14,7 +14,8 @@ export function render() {
     groups.get(k).push(w);
   }
 
-  let html = '<h1>履歴</h1>';
+  let html = `<h1>履歴</h1>
+    <a class="btn block" href="#/trainer">👤 トレーナーに見せる（1週間分）</a>`;
   for (const [k, list] of groups) {
     const [y, m] = k.split('-');
     html += `<h2>${y}年${+m}月 <span class="small muted">${list.length}回</span></h2><div class="card">`;

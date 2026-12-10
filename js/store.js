@@ -1,6 +1,6 @@
 // データの保存（IndexedDB）と参照ヘルパー
 import { uid, normName, todayStr } from './util.js';
-import { accumulateBests, emptyBests, buildEntry } from './logic.js';
+import { accumulateBests, emptyBests, buildEntry, isWork } from './logic.js';
 import { PLAN_AB, PLAN_MIGRATION_ID } from './plan.js';
 
 const DB_NAME = 'workout-tracker';
@@ -271,4 +271,42 @@ export function pruneEmpty(keepId = null) {
 
 export function exerciseUsage(exId) {
   return state.workouts.filter((w) => w.entries.some((e) => e.exerciseId === exId)).length;
+}
+
+/**
+ * 自主トレの終了時、その日の種目の変更をメニュー（自主A・自主B…）に反映する。
+ * - 追加した種目 → メニューに追加
+ * - 「この種目を外す」で外した種目 → メニューから削除
+ * - チェックせずに終わった種目（今日はやらなかっただけ）→ メニューに残す
+ * - 並び順はやった順に合わせる
+ */
+export function syncRoutine(w) {
+  const r = w.kind !== 'personal' && w.routineId ? routineById(w.routineId) : null;
+  if (!r) return null;
+  const removed = new Set(w.removed || []);
+  const old = r.items;
+  const byEx = new Map(old.map((it) => [it.exerciseId, it]));
+  const result = [];
+  const seen = new Set();
+  for (const en of w.entries) {
+    if (seen.has(en.exerciseId) || !exById(en.exerciseId)) continue;
+    seen.add(en.exerciseId);
+    result.push(byEx.get(en.exerciseId) || {
+      id: uid(),
+      exerciseId: en.exerciseId,
+      sets: en.sets.filter(isWork).length || null,
+      reps: en.reps || '',
+      weight: null,
+    });
+  }
+  old.forEach((it, i) => {
+    if (seen.has(it.exerciseId) || removed.has(it.exerciseId)) return;
+    seen.add(it.exerciseId);
+    result.splice(Math.min(i, result.length), 0, it);
+  });
+  const name = (it) => exById(it.exerciseId)?.name || '';
+  const added = result.filter((it) => !byEx.has(it.exerciseId)).map(name);
+  const dropped = old.filter((it) => !result.includes(it)).map(name);
+  r.items = result;
+  return { name: r.name, added, dropped };
 }

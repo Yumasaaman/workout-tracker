@@ -13,10 +13,11 @@ import * as importer from './views/import.js';
 import * as settings from './views/settings.js';
 import * as inbody from './views/inbody.js';
 import * as review from './views/review.js';
+import * as trainer from './views/trainer.js';
 
-const routes = { home, workout, history, stats, menu, exercise, import: importer, settings, inbody, review };
+const routes = { home, workout, history, stats, menu, exercise, import: importer, settings, inbody, review, trainer };
 // 下のタブのどれを点灯させるか
-const navOf = { workout: 'home', exercise: 'menu', import: 'menu', inbody: 'stats', review: 'stats' };
+const navOf = { workout: 'home', exercise: 'menu', import: 'menu', inbody: 'stats', review: 'stats', trainer: 'history' };
 
 let view = home;
 
@@ -36,6 +37,8 @@ function render() {
   for (const a of document.querySelectorAll('#nav a')) {
     a.classList.toggle('on', a.dataset.nav === tab);
   }
+  // トレーナー用の画面は下のタブを隠して1画面に収める
+  document.body.classList.toggle('no-nav', name === 'trainer');
   view.mounted?.({ id });
   keepAwake(!!state.activeWorkoutId);
   updateElapsed();

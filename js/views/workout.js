@@ -1,5 +1,5 @@
 // トレーニング記録画面（進行中・過去の記録の両方）
-import { state, save, exById, workoutById, makeEntry, lastEntry, bestsFor, restFor } from '../store.js';
+import { state, save, exById, workoutById, makeEntry, lastEntry, bestsFor, restFor, syncRoutine } from '../store.js';
 import { esc, num, fmtDate, fmtNum, fmtInt, fmtDuration } from '../util.js';
 import { FIELDS, setText, prMarks, entryVolume, isWork, readyToIncrease } from '../logic.js';
 import { rerender, go, toast, keepAwake } from '../ui.js';
@@ -92,7 +92,7 @@ function entryHtml(w, en, ei, active) {
     </div>`;
   }).join('');
 
-  return `<section class="card">
+  return `<section class="card" data-ex="${ex.id}">
     <div class="entry-head">
       <a class="ex-name grow" href="#/exercise/${ex.id}">${esc(ex.name)}</a>
       ${ex.part ? `<span class="tag">${esc(ex.part)}</span>` : ''}
@@ -117,6 +117,24 @@ export function mounted() {
   keepAwake(!!state.activeWorkoutId);
 }
 
+/**
+ * チェックを入れた順に種目を上から並べる（チェック済みの種目 → まだの種目）。
+ * 並べ替えで画面が飛ばないよう、さわった種目が同じ位置に見えるようにスクロールを合わせる。
+ */
+function reorderByDone(w, en, el) {
+  if (en.sets.some((x) => x.done)) en.doneAt ??= Date.now();
+  else delete en.doneAt;
+  const before = w.entries.map((e) => e.exerciseId).join();
+  const done = w.entries.filter((e) => e.doneAt != null).sort((a, b) => a.doneAt - b.doneAt);
+  w.entries = [...done, ...w.entries.filter((e) => e.doneAt == null)];
+  if (w.entries.map((e) => e.exerciseId).join() === before) return;
+  const top = el.closest('section')?.getBoundingClientRect().top;
+  requestAnimationFrame(() => {
+    const sec = document.querySelector(`section[data-ex="${en.exerciseId}"]`);
+    if (sec && top != null) window.scrollBy(0, sec.getBoundingClientRect().top - top);
+  });
+}
+
 const setOf = (el) => cur().entries[+el.dataset.ei].sets[+el.dataset.si];
 
 export const actions = {
@@ -132,6 +150,7 @@ export const actions = {
     const s = en.sets[si];
     const ex = exById(en.exerciseId);
     s.done = !s.done;
+    if (!w.finishedAt) reorderByDone(w, en, el);
     save();
     if (s.done) {
       const mark = prMarks(ex.type, en.sets, bestsFor(ex.id, w))[si];
@@ -183,8 +202,10 @@ export const actions = {
       { label: '上へ移動', fn: () => move(-1) },
       { label: '下へ移動', fn: () => move(1) },
       { label: 'この種目を外す', danger: true, fn: () => {
-        if (!confirm(`「${ex.name}」を今回の記録から外しますか？`)) return;
+        const fromMenu = !w.finishedAt && w.routineId;
+        if (!confirm(`「${ex.name}」を今回の記録から外しますか？${fromMenu ? `\n（次回の「${w.routineName}」からも外れます）` : ''}`)) return;
         w.entries.splice(ei, 1);
+        if (fromMenu && !w.entries.some((e) => e.exerciseId === ex.id)) (w.removed ||= []).push(ex.id);
         save();
         rerender();
       } },
@@ -196,6 +217,7 @@ export const actions = {
       const w = cur();
       const en = makeEntry(ex);
       if (w.finishedAt) for (const s of en.sets) s.done = true;
+      if (w.removed) w.removed = w.removed.filter((id) => id !== ex.id);
       w.entries.push(en);
       save();
       rerender();
@@ -223,8 +245,11 @@ export const actions = {
       return;
     }
     w.finishedAt = Date.now();
+    const sync = syncRoutine(w);
+    delete w.removed;
     save();
-    toast('お疲れさまでした！💪');
+    const changes = sync ? [...sync.added.map((n) => '＋' + n), ...sync.dropped.map((n) => '−' + n)] : [];
+    toast(changes.length ? `お疲れさまでした！ 次回の「${sync.name}」に反映：${changes.join(' ')}` : 'お疲れさまでした！💪');
     rerender();
     window.scrollTo(0, 0);
   },
